@@ -151,7 +151,7 @@ void drawEmblem(Gfx &g, const char *seed, int x, int y, int cell, uint16_t on, i
 // ── home ────────────────────────────────────────────────────────────────────
 bool HomeScene::disabled(int i) const {
     uint8_t id = tiles[i].id;
-    return (id == TL_SD || id == TL_USB) && !ST.sd;
+    return (id == TL_LIBRARY || id == TL_SD || id == TL_USB) && !ST.sd;
 }
 void HomeScene::setSel(int i) {
     sel = i < 0 ? 0 : i >= n ? n - 1 : i;
@@ -228,6 +228,10 @@ void HomeScene::meta(int i, char *out, uint16_t &c) {
     const Tile &tl = tiles[i];
     c = tl.bootsNext ? C(T_acc) : C(T_sec);
     switch (tl.id) {
+        case TL_LIBRARY:
+            strcpy(out, ST.sd ? "SD CARD / APPS" : "NO CARD INSERTED");
+            c = ST.sd ? C(T_ok) : C(T_err);
+            return;
         case TL_SD:
             strcpy(out, ST.sd ? "CARD READY" : "NO CARD INSERTED");
             c = ST.sd ? C(T_ok) : C(T_err);
@@ -266,9 +270,13 @@ void HomeScene::drawIcon(Gfx &g, int i, int x, int y, int mode) {
         if (mode == PM_FULL && tl.bootsNext) g.fill(x + 22, y + 9, 2, 2, C(T_ink));
     } else {
         static const SpriteDef *const IC[] = {
-            &ICO_SD, &ICO_OTA, &ICO_WUI, &ICO_USB, &ICO_PMAN, &ICO_CFG, &ICO_APP, &ICO_CHG, &ICO_OFF
+            &ICO_SD, &ICO_OTA, &ICO_WUI, &ICO_USB, &ICO_PMAN, &ICO_CFG, &ICO_APP, &ICO_CHG, &ICO_OFF, &ICO_APP
         };
         blit(g, *IC[tl.id], x, y, (PalMode)mode);
+        if (tl.id == TL_LIBRARY) {
+            uint16_t ink = C(mode == PM_FULL ? T_ink : mode == PM_DIM ? T_line : T_bg3);
+            for (int i = 0; i < 4; ++i) g.fill(x + 11 + 6 * (i % 2), y + 11 + 6 * (i / 2), 4, 4, ink);
+        }
     }
     if (dis && mode != PM_FAR) {
         g.fill(x + 24, y + 1, 7, 7, C(T_err));

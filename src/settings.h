@@ -4,6 +4,12 @@
 #include <ArduinoJson.h>
 #include <vector>
 
+#if defined(ORBIT_UI)
+constexpr bool DEFAULT_BOOT_TO_APP = false;
+#else
+constexpr bool DEFAULT_BOOT_TO_APP = true;
+#endif
+
 /*
 config.conf JSON structure
 

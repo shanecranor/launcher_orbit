@@ -48,7 +48,8 @@ void launcherPartitionInitDefaultSizes();
 bool launcherPartitionReadCurrent(LauncherPartitionTable &table, String *error = nullptr);
 bool launcherPartitionReadCurrentUnchecked(LauncherPartitionTable &table, String *error = nullptr);
 bool launcherPartitionParse(
-    const uint8_t *data, size_t size, LauncherPartitionTable &table, String *error = nullptr
+    const uint8_t *data, size_t size, LauncherPartitionTable &table, String *error = nullptr,
+    bool validateLayout = true
 );
 bool launcherPartitionBuild(
     const LauncherPartitionTable &table, uint8_t *out, size_t outSize, String *error = nullptr
@@ -71,6 +72,7 @@ launcherPartitionFindAppBySubtype(const LauncherPartitionTable &table, uint8_t s
 const LauncherPartitionEntry *launcherPartitionFindOtaData(const LauncherPartitionTable &table);
 uint8_t launcherPartitionCountOtaApps(const LauncherPartitionTable &table);
 int launcherPartitionOtaIndex(uint8_t subtype);
+void launcherPartitionNormalizeOtaSubtypes(LauncherPartitionTable &table);
 int launcherPartitionNextOtaSubtype(const LauncherPartitionTable &table);
 std::vector<LauncherPartitionRange> launcherPartitionFreeRanges(const LauncherPartitionTable &table);
 bool launcherPartitionFindFreeRange(

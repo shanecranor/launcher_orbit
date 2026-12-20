@@ -19,6 +19,7 @@
 #include "../settings.h"
 #include "../utils.h"
 #include "../webInterface.h"
+#include "orbit_library.h"
 #include <SPI.h>
 #include <esp_heap_caps.h>
 #include <esp_ota_ops.h>
@@ -452,6 +453,7 @@ void progressHandler(size_t progress, size_t total) {
         remote.progress = true;
         return;
     }
+    if (arcOn) return orbArcProgress(progress, total);
     uint32_t now_ = launcherMillis();
     if (!jobOn) {
         // carry the steps shown so far into the job as finished stages
@@ -928,7 +930,8 @@ static void buildTiles() {
     nTiles = 0;
     loadApps();
     char meta[48], sz[12];
-    addTile(TL_SD, "SD CARD", "Launch or manage firmware on SD", "", 0);
+    addTile(TL_LIBRARY, "APP LIBRARY", "Pick an app and press Enter", "", 0);
+    addTile(TL_SD, "SD CARD", "Browse files and manage firmware", "", 0);
     wifi_ap_record_t ap;
     if (launcherWifiIsConnected() && esp_wifi_sta_get_ap_info(&ap) == ESP_OK) {
         snprintf(meta, sizeof(meta), "%.24s \xC2\xB7 CONNECTED", (const char *)ap.ssid);
@@ -971,6 +974,10 @@ static void buildTiles() {
         snprintf(
             meta, sizeof(meta), "%sSLOT %s", i == bootIdx ? "\xE2\x96\xB6 BOOTS NEXT \xC2\xB7 " : "", lab
         );
+        if (!strncmp(a.label, "sd-", 3)) {
+            snprintf(desc, sizeof(desc), "Cached app \xC2\xB7 %s", sz);
+            strcpy(meta, "AVAILABLE OFFLINE");
+        }
         Tile &t = addTile(TL_APP, up, desc, meta, 1);
         t.bootsNext = i == bootIdx;
         t.fam = famOf(a.label);
@@ -999,7 +1006,7 @@ static void shortcut(char c) {
         toast(msg, TK_INFO, 1.2f);
         uint32_t t0 = launcherMillis();
         while (launcherMillis() - t0 < 650) frame(false);
-        updateFromSD(boundPath); // reboots on success; only returns on failure
+        orbLaunchSdApp(boundPath); // reboots on success; only returns on failure
     } else {
         displayError("File not found");
         removeKeyBinding(key);
@@ -1025,10 +1032,11 @@ void orbMainMenu() {
         home.shortcuts = any;
     }
     orbEndTransient();
+    bool openLibrary = first && sdcardMounted;
     if (first) { // what the stock loop() does on entry
         getBrightness();
         launcherConsolePrintln("Type 'help' for Serial commands.");
-        if (!sdcardMounted) home.setSel(1);
+        if (!sdcardMounted) home.setSel(2);
         push(home, TR_FADE);
         first = false;
     } else if (!onStack(home)) push(home, TR_NONE);
@@ -1041,6 +1049,10 @@ void orbMainMenu() {
             remove(boot);
             bootOnStack = false;
         }
+        if (openLibrary && !transitioning() && home.res == RUNNING) {
+            openLibrary = false;
+            orbOpenLibrary(true);
+        }
         checkReboot();
     }
     int r = home.res;
@@ -1049,6 +1061,7 @@ void orbMainMenu() {
     if (r < 0 || r >= nTiles) return;
     const Tile &t = tiles[r];
     switch (t.id) {
+        case TL_LIBRARY: orbOpenLibrary(); break;
         case TL_SD: loopSD(false); break;
         case TL_OTA: ota_function(); break;
         case TL_WUI: loopOptionsWebUi(); break;

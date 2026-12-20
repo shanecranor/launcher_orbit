@@ -1592,7 +1592,7 @@ void defaultValues() {
 #endif
     bright = 100;
     onlyBins = true;
-    bootToApp = true;
+    bootToApp = DEFAULT_BOOT_TO_APP;
     bootTimer = 4;
     DDLB = false;
     LauncherOnKey = -1;

@@ -226,8 +226,10 @@ bool launcherPartitionReadCurrentUnchecked(LauncherPartitionTable &table, String
     return launcherPartitionReadCurrentInternal(table, error, false);
 }
 
-bool launcherPartitionParse(const uint8_t *data, size_t size, LauncherPartitionTable &table, String *error) {
-    return launcherPartitionParseInternal(data, size, table, error, true);
+bool launcherPartitionParse(
+    const uint8_t *data, size_t size, LauncherPartitionTable &table, String *error, bool validateLayout
+) {
+    return launcherPartitionParseInternal(data, size, table, error, validateLayout);
 }
 
 bool launcherPartitionBuild(
@@ -577,6 +579,14 @@ launcherPartitionFindAppBySubtype(const LauncherPartitionTable &table, uint8_t s
 int launcherPartitionOtaIndex(uint8_t subtype) {
     if (subtype < kSubtypeOtaFlag || subtype > (kSubtypeOtaFlag | kSubtypeOtaMask)) return -1;
     return subtype & kSubtypeOtaMask;
+}
+
+void launcherPartitionNormalizeOtaSubtypes(LauncherPartitionTable &table) {
+    uint8_t nextSubtype = ESP_PARTITION_SUBTYPE_APP_OTA_0;
+    for (LauncherPartitionEntry &entry : table.entries) {
+        if (!entry.isOtaApp()) continue;
+        entry.subtype = nextSubtype++;
+    }
 }
 
 int launcherPartitionNextOtaSubtype(const LauncherPartitionTable &table) {
@@ -969,6 +979,10 @@ bool launcherPartitionSetOtaBoot(const LauncherPartitionTable &table, uint8_t ap
     uint32_t nextSeq = static_cast<uint32_t>(otaIndex) + 1;
     if (active != -1) {
         uint32_t seq = entries[active].ota_seq;
+        // Reopening the selected app doesn't require another sector erase.
+        if (entries[active].ota_state == ESP_OTA_IMG_UNDEFINED &&
+            (seq - 1) % otaAppCount == static_cast<uint32_t>(otaIndex))
+            return true;
         uint32_t generation = 0;
         while (seq > ((static_cast<uint32_t>(otaIndex) + 1) % otaAppCount) + generation * otaAppCount) {
             generation++;

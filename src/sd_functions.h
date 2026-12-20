@@ -33,6 +33,17 @@ String loopSD(bool filePicker = false);
 
 void updateFromSD(const String &path);
 
+#if defined(ORBIT_UI)
+struct LauncherPartitionEntry;
+struct SdAppImage {
+    uint32_t offset = 0;
+    uint32_t size = 0;
+    uint8_t digest[32];
+};
+bool readSdAppImage(File &file, SdAppImage &image, String &error);
+bool flashSdApp(File &file, const SdAppImage &image, const LauncherPartitionEntry &target);
+#endif
+
 bool performDATAUpdate(Stream &updateSource, size_t updateSize, const char *label);
 
 #endif

@@ -31,7 +31,7 @@ void drawPlanet(Gfx &g, float t, const PlanetP &p);
 void drawEmblem(Gfx &g, const char *seed, int x, int y, int cell, uint16_t on, int32_t off);
 
 // ── home ────────────────────────────────────────────────────────────────────
-enum TileId : uint8_t { TL_SD, TL_OTA, TL_WUI, TL_USB, TL_PMAN, TL_CFG, TL_APP, TL_CHG, TL_OFF };
+enum TileId : uint8_t { TL_SD, TL_OTA, TL_WUI, TL_USB, TL_PMAN, TL_CFG, TL_APP, TL_CHG, TL_OFF, TL_LIBRARY };
 struct Tile { // all-zero is a valid empty tile, so a static table of them sits in .bss
     uint8_t id, group, fam;
     bool bootsNext;

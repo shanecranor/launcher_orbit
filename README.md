@@ -19,6 +19,39 @@ Every image here was rendered by the firmware's own drawing code (`src/orbit`) i
 desktop build, at 2× size. Nothing is a mockup. For a 30-second tour, see the showreel
 ([GIF](media/orbit/showreel.gif), [MP4](media/orbit/showreel.mp4)).
 
+### SD app library
+
+Copy trusted ESP32-S3 app `.bin` files to `/Apps` on a FAT32 microSD card. Subfolders
+and `/Extras` are included. The filename becomes the title. Power on the Cardputer,
+highlight an app with **;** and **.**, then press **Enter**. Orbit opens the library
+automatically when it finds apps. Use **Back** to return to the home carousel.
+
+* Type a letter to jump to the next matching title. A key assigned with **SD Card ›
+  Bind to key** launches its app directly from the library or home.
+* Orbit checks a new image, copies it into flash, and boots it. A matching cached
+  build starts without copying it again. Replacing the file updates it on the next
+  launch, even when the size stays the same.
+* Orbit makes room automatically by reusing the least recently launched cache
+  entries. It leaves manual installs, save areas and the original SD files in place.
+  A matching manual install can launch directly. If manual installs occupy too much
+  space, Orbit reports this and leaves them alone.
+* A cached app can still boot from home or a boot-screen number with the card
+  removed. Deleting its SD file removes it from the library. The cached copy can
+  remain until Orbit needs the room.
+* The library lists up to 128 images across 32 directories. Hidden names are skipped.
+  For files elsewhere use **SD Card › Launch**. **Install** retains the manual workflow.
+
+Use app-only images with the standard ESP app descriptor and appended SHA-256.
+A merged single-app download can also work. Orbit extracts the app and ignores its
+bootloader and flash layout. Use **Install** for images with extra filesystem payloads.
+Only run firmware you trust. The image check detects damage and cannot establish authorship.
+
+This branch's 8 MiB Cardputer layout leaves 5.19 MiB for apps, 1 MiB for CoralFlower
+presets and 256 KiB for a shared filesystem. Each app must fit in one contiguous region.
+App-managed data can also live on SD or in shared NVS. Keep backups of saves you care
+about. Leave the device powered and the card inserted while loading an app.
+
+
 ### Boot and home
 
 <p align="center">
@@ -26,11 +59,12 @@ desktop build, at 2× size. Nothing is a mockup. For a 30-second tour, see the s
   <img src="media/orbit/home.gif" width="49%" alt="Home carousel moving from SD card through the tools and apps to Charge">
 </p>
 
-The launch pad counts down to the app that boots next. **Enter** opens the Launcher, **1–9**
-boots that installed app straight away, and any other key boots now (or asks which app, if you
-have several). Home is a planet you orbit:
-SD card, Online, Web UI, USB drive, Partitions and Settings, then your installed apps, then
-**Charge** and **Power off** (Charge mode lives here now, not in Settings).
+A fresh install boots to Orbit. **1–9** and **0** on the launch pad still boot installed
+apps. To resume the last app automatically, turn **Boot to Launcher** off in Settings.
+Press **Enter** during that countdown to return to Orbit.
+
+Home starts with **App Library**, followed by SD Card, Online, Web UI, USB Drive,
+Partitions, Settings, installed apps, Charge and Power Off.
 
 ### Installing
 
@@ -120,7 +154,12 @@ closest one the first time you boot.
 
 ### Flashing
 
-**M5Burner:** open the **Cardputer** category, find **Launcher Orbit** and click **Burn**. It
+**For the SD library, build this branch or use its merged image.** Published Orbit releases
+may lack this feature. Flashing a merged image replaces the flash layout and settings.
+Back up an existing device before switching. Keep a recovery copy of the merged image in
+`/Recovery` on the SD card. Restoring it requires USB flashing from a computer.
+
+**M5Burner (published version):** open the **Cardputer** category, find **Launcher Orbit** and click **Burn**. It
 works on both the Cardputer and the Cardputer ADV.
 
 **By hand:** download `Launcher-m5stack-cardputer.bin` from the
@@ -143,17 +182,32 @@ entry and the upstream Launcher Flasher install upstream Launcher, not this fork
 The Orbit UI is turned on for the Cardputer only (`-D ORBIT_UI=1` in
 `boards/m5stack-cardputer/platformio.ini`); every other env still builds the original UI.
 
-```bash
-git clone --recursive https://github.com/BenjaminAddison/launcher_orbit
-```
+Run these commands in the SD library branch of the local fork.
 
 ```bash
-cd launcher_orbit && pio run -e m5stack-cardputer
+git submodule update --init --recursive
+pio run -e m5stack-cardputer
 ```
 
-The build writes `Launcher-m5stack-cardputer.bin` to the project root. The new UI adds about
-28 KB to the firmware, and the build still has about 5.7 KB free in the 1.31 MB app partition.
+The build writes `Launcher-m5stack-cardputer.bin` to the project root. The SD library
+uses the Cardputer-specific [flash layout](boards/m5stack-cardputer/orbit_sd.csv).
 Developer notes are in [`src/orbit/README.md`](src/orbit/README.md).
+
+### ADV emulator test
+
+The [regression test](tools/test_sd_library.py) drives the ADV keyboard, reopens the
+resulting virtual flash on each boot and checks app bytes, boot selection, eviction and
+protected data. Use a Cardputer ADV build of esp32sim 0.4 with SPI SD support. Apply
+[`tools/esp32sim-orbit.patch`](tools/esp32sim-orbit.patch) to the simulator source and
+rebuild the CLI to enable the test's `ORBIT_FLASH_OUT` snapshot. The four app arguments
+are app-only binaries. The script creates its own FAT32 image and never opens a device.
+
+```sh
+python3 -m pip install 'pyfatfs==1.1.0' 'setuptools<81'
+python3 tools/test_sd_library.py --sim /path/to/esp32sim --rom /path/to/esp32s3_rev0_rom.elf \
+  --launcher Launcher-m5stack-cardputer.bin --alchemy SD/Apps/Games/Alchemy.bin \
+  --chess SD/Apps/Games/Chess.bin --blop SD/Apps/Audio/Blop.bin --radio SD/Apps/Tools/Radio.bin
+```
 
 ### Release notes
 

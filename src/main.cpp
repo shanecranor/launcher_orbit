@@ -14,6 +14,7 @@
 
 #include "powerSave.h"
 #include "ram_profile.h"
+#include "settings.h"
 #include "utils.h"
 #if defined(ORBIT_UI)
 #include "orbit/orbit_bridge.h"
@@ -161,7 +162,7 @@ int currentIndex;
 int rotation = ROTATION + ROT_OFFSET;
 bool sdcardMounted;
 bool onlyBins;
-bool bootToApp = true;
+bool bootToApp = DEFAULT_BOOT_TO_APP;
 uint8_t bootTimer = 4;
 bool DDLB = false;
 int LauncherOnKey = -1;

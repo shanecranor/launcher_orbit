@@ -9,6 +9,7 @@
 #include "utils.h"
 #if defined(ORBIT_UI)
 #include "orbit/orbit_bridge.h"
+#include "orbit/orbit_library.h"
 #endif
 #include <cstring>
 #include <esp_flash.h>
@@ -138,13 +139,6 @@ bool isBootableOtaEntry(const LauncherPartitionEntry &entry) {
            firstByte == ESP_IMAGE_HEADER_MAGIC;
 }
 
-void normalizeOtaSubtypes(LauncherPartitionTable &table) {
-    uint8_t nextSubtype = ESP_PARTITION_SUBTYPE_APP_OTA_0;
-    for (LauncherPartitionEntry &entry : table.entries) {
-        if (!entry.isOtaApp()) continue;
-        entry.subtype = nextSubtype++;
-    }
-}
 } // namespace
 
 std::vector<LauncherAppMetadata> launcherLoadAppRegistry() {
@@ -397,6 +391,9 @@ bool launcherBootAppByLabel(const char *label) {
     // app back the records it wrote itself and nothing else. Failing here only costs
     // a re-pairing, so it must not hold up the boot.
     launcherBleBondsSwitchTo(label);
+#if defined(ORBIT_UI)
+    orbRecordLaunch(table, label);
+#endif
 
     lastInstalledApp = launcherAppDisplayNameForLabel(label);
     saveIntoNVS();
@@ -482,7 +479,7 @@ bool launcherDeleteAppByLabel(const char *label) {
             }
         }
     }
-    normalizeOtaSubtypes(edited);
+    launcherPartitionNormalizeOtaSubtypes(edited);
     if (!launcherPartitionCompact(edited, &error)) return reportStepFailed(error, "Compact failed");
     if (!launcherPartitionValidate(edited, &error)) return reportStepFailed(error, "Invalid table");
 

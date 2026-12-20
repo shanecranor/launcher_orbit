@@ -1,0 +1,14 @@
+--- a/cli/src/lib.rs
++++ b/cli/src/lib.rs
+@@ -936,6 +936,11 @@
+     };
+     let dt = t0.elapsed().as_secs_f64();
+     report(&mut m, o, stop, dt);
++    if let Some(path) = std::env::var_os("ORBIT_FLASH_OUT") {
++        if let Some(bus) = (&m.bus as &dyn std::any::Any).downcast_ref::<esp32s3::bus::SocBus>() {
++            std::fs::write(path, &bus.flash).unwrap();
++        }
++    }
+     let pending = m.bus.ble_pending_commands();
+     if pending != 0 { eprintln!("[ble] {pending} command(s) still pending at end of run"); }
+     if let Some(model) = approximate { eprintln!("[emu] approximate timing totals: {:?}", model.stats()); }

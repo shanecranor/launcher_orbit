@@ -14,6 +14,8 @@
 #include "utils.h"
 #if defined(ORBIT_UI)
 #include "orbit/orbit_bridge.h"
+#include "orbit/orbit_library.h"
+#include <esp_app_desc.h>
 #endif
 #include <algorithm>
 #include <esp_app_format.h>
@@ -603,14 +605,15 @@ String loopSD(bool filePicker) {
         bool hasClip = fileToCopy != "";
         if (r == orb::SD_FILE) {
             bool bin = sd.ents[e].flags & orb::SDF_BIN;
-            enum { A_INSTALL, A_BIND, A_NEWDIR, A_RENAME, A_COPY, A_PASTE, A_DELETE, A_HOME };
-            orb::MenuItem m[8];
-            uint8_t act[8];
+            enum { A_LAUNCH, A_INSTALL, A_BIND, A_NEWDIR, A_RENAME, A_COPY, A_PASTE, A_DELETE, A_HOME };
+            orb::MenuItem m[9];
+            uint8_t act[9];
             int n = 0;
             auto add = [&](const char *l, uint8_t ic, uint8_t k, uint8_t a) {
                 m[n] = {l, ic, k, nullptr};
                 act[n++] = a;
             };
+            if (bin) add("Launch", orb::G_ROCKET, orb::RK_ITEM, A_LAUNCH);
             add("Install", orb::G_INSTALL, orb::RK_ITEM, A_INSTALL);
             if (bin) add("Bind to key", orb::G_BIND, orb::RK_ITEM, A_BIND);
             add("New folder", orb::G_NEWDIR, orb::RK_ITEM, A_NEWDIR);
@@ -625,6 +628,7 @@ String loopSD(bool filePicker) {
             int p = orb::sheet(m, n, title, name.c_str());
             if (p < 0) continue;
             switch (act[p]) {
+                case A_LAUNCH: orbLaunchSdApp(full); break;
                 case A_INSTALL: updateFromSD(full); break; // reboots on success
                 case A_BIND: bindFileToKeyMenu(full); break;
                 case A_NEWDIR:
@@ -814,7 +818,9 @@ static bool sdPartitionIsEmpty(File &file, uint32_t offset) {
     return allFF || allZero;
 }
 
-static bool measureSdEspImage(File &file, uint32_t imageOffset, uint32_t &imageSize) {
+static bool measureSdEspImage(
+    File &file, uint32_t imageOffset, uint32_t &imageSize, esp_image_header_t *outHeader = nullptr
+) {
     esp_image_header_t header;
     if (!readSdBytes(file, imageOffset, &header, sizeof(header))) return false;
     if (header.magic != ESP_IMAGE_HEADER_MAGIC || header.segment_count == 0 ||
@@ -835,14 +841,74 @@ static bool measureSdEspImage(File &file, uint32_t imageOffset, uint32_t &imageS
         cursor += segmentSize;
     }
 
-    uint32_t end = launcherAlignUp(cursor, 16) + 1;
+    // The checksum is the final byte of the padded 16-byte block.
+    uint32_t end = launcherAlignUp(cursor + 1, 16);
     if (header.hash_appended) end += ESP_IMAGE_HASH_LEN;
-    end = launcherAlignUp(end, 16);
     if (end <= imageOffset || end > fileSize) return false;
 
+    if (outHeader) *outHeader = header;
     imageSize = end - imageOffset;
     return true;
 }
+
+#if defined(ORBIT_UI)
+bool readSdAppImage(File &file, SdAppImage &image, String &error) {
+    error = "Invalid or incomplete app";
+    uint32_t limit = file.size();
+    uint32_t magic;
+    if (!readSdBytes(file, 32, &magic, sizeof(magic))) return false;
+    if (magic != ESP_APP_DESC_MAGIC_WORD) {
+        // A merged download may contain a bootloader and its own flash layout.
+        // Extract only a single app, never the source's bootloader, NVS or table.
+        std::unique_ptr<uint8_t[]> bytes(new (std::nothrow) uint8_t[LAUNCHER_PARTITION_TABLE_SIZE]);
+        LauncherPartitionTable source;
+        if (!bytes ||
+            !readSdBytes(file, LAUNCHER_PARTITION_TABLE_OFFSET, bytes.get(), LAUNCHER_PARTITION_TABLE_SIZE) ||
+            !launcherPartitionParse(bytes.get(), LAUNCHER_PARTITION_TABLE_SIZE, source, nullptr, false))
+            return false;
+        for (const auto &entry : source.entries) {
+            if (entry.offset >= file.size()) continue;
+            if (entry.isData() && entry.subtype >= 0x40 && !sdPartitionIsEmpty(file, entry.offset)) {
+                error = "App includes data. Use SD Card > Install";
+                return false;
+            }
+            if (!entry.isApp() || sdPartitionIsEmpty(file, entry.offset)) continue;
+            if (image.offset || entry.offset < LAUNCHER_APP_PARTITION_ALIGNMENT ||
+                entry.offset % LAUNCHER_APP_PARTITION_ALIGNMENT)
+                return false;
+            image.offset = entry.offset;
+            limit = entry.size;
+        }
+        if (!image.offset || !readSdBytes(file, image.offset + 32, &magic, sizeof(magic)) ||
+            magic != ESP_APP_DESC_MAGIC_WORD)
+            return false;
+    }
+
+    esp_image_header_t header;
+    if (!measureSdEspImage(file, image.offset, image.size, &header) || image.size > limit) return false;
+    if (header.chip_id != CONFIG_IDF_FIRMWARE_CHIP_ID) {
+        error = "App is for a different chip";
+        return false;
+    }
+    if (!header.hash_appended) {
+        error = "No app hash. Use SD Card > Install";
+        return false;
+    }
+    if (!readSdBytes(
+            file, image.offset + image.size - sizeof(image.digest), image.digest, sizeof(image.digest)
+        ))
+        return false;
+    error = "";
+    return true;
+}
+
+bool flashSdApp(File &file, const SdAppImage &image, const LauncherPartitionEntry &target) {
+    pauseSdInstallInput();
+    bool ok = flashRawFromSd(file, image.offset, image.size, target, true);
+    resumeSdInstallInput();
+    return ok;
+}
+#endif
 
 static uint32_t effectiveSdAppSize(File &file, uint32_t appOffset, uint32_t fallbackSize) {
     uint32_t measuredSize = 0;
