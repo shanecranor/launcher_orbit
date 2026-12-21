@@ -26,6 +26,12 @@ and `/Extras` are included. The filename becomes the title. Power on the Cardput
 highlight an app with **;** and **.**, then press **Enter**. Orbit opens the library
 automatically when it finds apps. Use **Back** to return to the home carousel.
 
+* Orbit draws app icons in the library, home carousel, app details, SD browser
+  and boot picker. **CACHED** means the app is available offline. Change the
+  colours under **Settings › UI color**.
+* Keep the names shown [in the icon sheet](media/orbit/icons-0.png). Capitalisation
+  and folders can vary. Other titles get a generated emblem in the library and
+  initials on home. No image files are needed on the SD card.
 * Type a letter to jump to the next matching title. A key assigned with **SD Card ›
   Bind to key** launches its app directly from the library or home.
 * Orbit checks a new image, copies it into flash, and boots it. A matching cached

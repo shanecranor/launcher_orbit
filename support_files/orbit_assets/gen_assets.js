@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, 'art');
 const ctx = { console, Math, Array, Object, String, Number, JSON, Uint8Array, Uint32Array, Set };
 vm.createContext(ctx);
-for (const f of ['00_core.js', '10_fonts.js', '20_theme.js', '30_sprites.js']) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f });
+for (const f of ['00_core.js', '10_fonts.js', '20_theme.js', '30_sprites.js', '40_apps.js']) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f });
 const get = (n) => vm.runInContext(n, ctx);
 const FONT_SRC = get('FONT_SRC'), THEMES = get('THEMES'), TOKENS = get('TOKENS');
 const out = [], hdr = [];
@@ -61,7 +61,7 @@ hdr.push('struct SpriteDef { uint8_t w, h, npal; const char *pal; const uint8_t 
 const sprites = [];
 const ICON = get('ICON');
 const spriteList = [['ICO_SD', ICON.sd], ['ICO_OTA', ICON.ota], ['ICO_WUI', ICON.wui], ['ICO_USB', ICON.usb], ['ICO_PMAN', ICON.pman], ['ICO_CFG', ICON.cfg], ['ICO_CHG', ICON.chg], ['ICO_OFF', ICON.off], ['ICO_APP', ICON.app], ['SPR_ROCKET', get('ROCKET')], ['SPR_MINIROCKET', get('MINI_ROCKET')], ['SPR_SAT', get('SAT')]];
-for (const [name, s] of spriteList) {
+const encodeSprite = (name, s) => {
   const chars = [...new Set(s.d.split('').filter(c => c !== '.'))];
   if (chars.length > 15) throw new Error(name + ' uses too many colours: ' + chars.length);
   const idx = (c) => c === '.' ? 0 : chars.indexOf(c) + 1;
@@ -73,7 +73,10 @@ for (const [name, s] of spriteList) {
     i += r;
   }
   arr('uint8_t', name.toLowerCase() + '_px', px);
-  out.push(`extern const SpriteDef ${name} = { ${s.w}, ${s.h}, ${chars.length}, ${JSON.stringify(chars.join(''))}, ${name.toLowerCase()}_px };`);
+  return `{ ${s.w}, ${s.h}, ${chars.length}, ${JSON.stringify(chars.join(''))}, ${name.toLowerCase()}_px }`;
+};
+for (const [name, s] of spriteList) {
+  out.push(`extern const SpriteDef ${name} = ${encodeSprite(name, s)};`);
   hdr.push(`extern const SpriteDef ${name};`);
   sprites.push(name);
 }
@@ -91,6 +94,17 @@ for (const [type, name, vals] of [['uint8_t', 'glyph_w', gw], ['uint8_t', 'glyph
   const start = out.length; arr(type, name, vals); out[start] = out[start].replace('static const', 'extern const');
   hdr.push(`extern const ${type} ${name}[${vals.length}];`);
 }
+
+// App titles are matched without the .bin suffix. Keep all three sizes together.
+const apps = get('APP_ICONS');
+const rows = apps.map(({id, title, small, large}) => {
+  const icon = encodeSprite('app_' + id, small);
+  const tile = encodeSprite('tile_' + id, large);
+  return `  { ${JSON.stringify(title)}, ${icon}, ${tile}, G_APP_${id.toUpperCase()} },`;
+});
+hdr.push('struct AppIcon { const char *title; SpriteDef small, large; uint8_t glyph; };',
+         `extern const AppIcon APP_ICONS[${apps.length}];`);
+out.push(`extern const AppIcon APP_ICONS[${apps.length}] = {`, ...rows, '};');
 
 // ── themes ──
 const applyTheme = get('applyTheme');

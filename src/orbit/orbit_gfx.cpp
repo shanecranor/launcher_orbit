@@ -2,6 +2,7 @@
 #include "orbit_gfx.h"
 #include <math.h>
 #include <stdio.h>
+#include <strings.h>
 
 namespace orb {
 
@@ -348,6 +349,36 @@ void blit(Gfx &g, const SpriteDef &s, int x, int y, PalMode m, const uint16_t *x
             }
         }
     }
+}
+
+const AppIcon *appIcon(const char *name) {
+    size_t length = strlen(name);
+    if (length > 4 && !strcasecmp(name + length - 4, ".bin")) length -= 4;
+    for (const auto &art : APP_ICONS)
+        if (strlen(art.title) == length && !strncasecmp(art.title, name, length)) return &art;
+    return nullptr;
+}
+
+uint8_t appGlyph(const char *name, uint8_t fallback) {
+    const auto *art = appIcon(name);
+    return art ? art->glyph : fallback;
+}
+
+void blitApp(Gfx &g, const SpriteDef &icon, int x, int y, PalMode mode) {
+    // Mono's normal metal trim is gold. Paper's accent is the same colour as the ink outline.
+    const bool mono = !strcmp(THEME_NAMES[themeIdx], "MONO");
+    const bool paper = !strcmp(THEME_NAMES[themeIdx], "PAPER");
+    if (mode != PM_FULL || (!mono && !paper)) return blit(g, icon, x, y, mode);
+
+    SpriteDef sprite = icon;
+    char palette[16];
+    strcpy(palette, icon.pal);
+    const char *from = mono ? "gGY" : "aAL";
+    const char *to = mono ? "324" : "rRq";
+    for (int i = 0; i < icon.npal; ++i)
+        if (const char *p = strchr(from, palette[i])) palette[i] = to[p - from];
+    sprite.pal = palette;
+    blit(g, sprite, x, y);
 }
 
 void blitRot(Gfx &g, const SpriteDef &s, float cx, float cy, float dx, float dy) {

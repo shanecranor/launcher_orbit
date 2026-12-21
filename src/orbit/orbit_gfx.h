@@ -134,6 +134,10 @@ extern Gfx G;
 // Sprites and glyph icons
 enum PalMode : uint8_t { PM_FULL, PM_DIM, PM_FAR };
 void blit(Gfx &g, const SpriteDef &s, int x, int y, PalMode m = PM_FULL, const uint16_t *xXZ = nullptr);
+// App names come from the registry, the library, or a .bin filename.
+const AppIcon *appIcon(const char *name);
+uint8_t appGlyph(const char *name, uint8_t fallback);
+void blitApp(Gfx &g, const SpriteDef &icon, int x, int y, PalMode mode = PM_FULL);
 // a sprite drawn nose-up, turned to face the unit vector (dx, dy) and centred on (cx, cy); up to 256 px
 void blitRot(Gfx &g, const SpriteDef &s, float cx, float cy, float dx, float dy);
 void glyph(Gfx &g, uint8_t id, int x, int y, uint16_t c, int32_t c2 = -1);

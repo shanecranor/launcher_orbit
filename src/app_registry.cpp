@@ -27,11 +27,13 @@ String loadAppNameForLabel(const char *label) {
     return lnvs::getString(kNamespace, label, 31);
 }
 
-String shortAppActionName(const String &name, const String &fallback) {
+String appActionName(const String &name, const String &fallback) {
     String value = name.isEmpty() ? fallback : name;
     value.trim();
+#if !defined(ORBIT_UI)
     int firstSpace = value.indexOf(' ');
     if (firstSpace > 0) value = value.substring(0, firstSpace);
+#endif
     if (value.isEmpty()) value = fallback;
     return value;
 }
@@ -584,7 +586,7 @@ void launcherShowAppActions(const char *label) {
     }
 
     String appLabel = String(label);
-    String appName = shortAppActionName(loadAppNameForLabel(label), appLabel);
+    String appName = appActionName(loadAppNameForLabel(label), appLabel);
     String appNum = loadAppNumForLabel(label);
 
     std::vector<Option> appOptions = {
@@ -610,11 +612,10 @@ void launcherShowAppActions(const char *label) {
 #if defined(ORBIT_UI)
     // Dossier on the left (slot, sizes, backup, source), actions on the right
     orb::AppScene sc;
-    String fullName = launcherAppDisplayNameForLabel(label);
-    strncpy(sc.name, fullName.c_str(), sizeof(sc.name) - 1);
+    strncpy(sc.name, appName.c_str(), sizeof(sc.name) - 1);
     strncpy(sc.label, label, sizeof(sc.label) - 1);
-    for (int i = 0, k = 0; fullName[i] && k < 2; i++)
-        if (isalnum((unsigned char)fullName[i])) sc.ini[k++] = toupper((unsigned char)fullName[i]);
+    for (int i = 0, k = 0; appName[i] && k < 2; i++)
+        if (isalnum((unsigned char)appName[i])) sc.ini[k++] = toupper((unsigned char)appName[i]);
     sc.fam = orb::famOf(label);
     const esp_partition_t *bootPart = esp_ota_get_boot_partition();
     sc.bootsNext = bootPart && appLabel == bootPart->label;
@@ -652,7 +653,7 @@ void launcherShowAppActions(const char *label) {
     n++;
     sc.keys[n] = "SOURCE";
     vals[n] = info.sdFilepath.length() ? info.sdFilepath.substring(info.sdFilepath.lastIndexOf('/') + 1)
-                                       : String("OTA");
+                                       : String(appLabel.startsWith("sd-") ? "SD CARD" : "OTA");
     vals[n].toUpperCase();
     sc.vals[n] = vals[n].c_str();
     n++;

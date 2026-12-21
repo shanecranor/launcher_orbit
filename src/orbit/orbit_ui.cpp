@@ -358,12 +358,12 @@ void ListView::drawRow(Gfx &g, int i, int ry, int rw, int rh, bool sel_) {
     if (wx != rx) rx = wx - 3;
     else if (r.right[0]) {
         uint16_t rc = sel_ ? C(T_onAcc) : r.rightC >= 0 ? (uint16_t)r.rightC : C(T_dim);
-        int rwid = text(g, F_MICRO, r.right, rx, ry + 3, rc, TA(AL_R));
+        int rwid = text(g, F_MICRO, r.right, rx, ry + (rowH - 5) / 2, rc, TA(AL_R));
         rx -= rwid + 4;
     }
     int maxW = rx - tx;
     int lw = textW(F_BODY, r.label);
-    int ty = ry + 2;
+    int ty = ry + (rowH - 7) / 2;
     if (sel_ && lw > maxW && maxW > 0) {
         const int gap = 24, period = lw + gap;
         const float delay = 0.9f;

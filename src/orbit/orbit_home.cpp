@@ -249,25 +249,30 @@ void HomeScene::meta(int i, char *out, uint16_t &c) {
     }
     strcpy(out, tl.meta);
 }
+void drawAppTile(Gfx &g, const char *name, const char *ini, uint8_t fam, int x, int y, PalMode mode) {
+    if (const auto *art = appIcon(name)) return blitApp(g, art->large, x, y, mode);
+    uint16_t pal[3] = {famC(fam, 0), famC(fam, 1), famC(fam, 2)};
+    blit(g, ICO_APP, x, y, mode, pal);
+    text(
+        g,
+        F_BODY,
+        ini,
+        x + 16,
+        y + 12,
+        C(mode == PM_FULL  ? T_ink
+          : mode == PM_DIM ? T_line
+                           : T_bg3),
+        TA(AL_C)
+    );
+}
+
 void HomeScene::drawIcon(Gfx &g, int i, int x, int y, int mode) {
     const Tile &tl = tiles[i];
     bool dis = disabled(i);
     if (dis && mode == PM_FULL) mode = PM_DIM;
     if (tl.id == TL_APP) {
-        uint16_t pal[3] = {famC(tl.fam, 0), famC(tl.fam, 1), famC(tl.fam, 2)};
-        blit(g, ICO_APP, x, y, (PalMode)mode, pal);
-        text(
-            g,
-            F_BODY,
-            tl.ini,
-            x + 16,
-            y + 12,
-            mode == PM_FULL  ? C(T_ink)
-            : mode == PM_DIM ? C(T_line)
-                             : C(T_bg3),
-            TA(AL_C)
-        );
-        if (mode == PM_FULL && tl.bootsNext) g.fill(x + 22, y + 9, 2, 2, C(T_ink));
+        drawAppTile(g, tl.title, tl.ini, tl.fam, x, y, (PalMode)mode);
+        if (mode == PM_FULL && tl.bootsNext) glyph(g, G_PLAY, x + 28, y + 1, C(T_acc));
     } else {
         static const SpriteDef *const IC[] = {
             &ICO_SD, &ICO_OTA, &ICO_WUI, &ICO_USB, &ICO_PMAN, &ICO_CFG, &ICO_APP, &ICO_CHG, &ICO_OFF, &ICO_APP

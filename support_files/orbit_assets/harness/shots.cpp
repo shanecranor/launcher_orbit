@@ -622,6 +622,27 @@ struct ThemeTour : Scene {
 };
 static ThemeTour tour;
 
+// Inspect the carousel sprite, library sprite and file glyph at panel resolution.
+struct IconSheet : Scene {
+    void draw(Gfx &g) override {
+        g.clear(C(T_bg));
+        int i = 0;
+        for (const auto &a : APP_ICONS) {
+            int x = i % 4 * 60, y = i / 4 * 45;
+            g.panel(x + 1, y + 1, 58, 43, C(T_bg2), C(T_line), 3);
+            char lines[2][64];
+            int n = wrapText(F_MICRO, a.title, 56, lines, 2);
+            int top = y + (n == 2 ? 1 : 3);
+            drawAppTile(g, a.title, "", 0, x + 3, top, PM_FULL);
+            blitApp(g, a.small, x + 38, y + 4);
+            glyph(g, appGlyph(a.title, G_BIN), x + 42, y + 22, C(T_sec), C(T_acc));
+            for (int j = 0; j < n; ++j)
+                text(g, F_MICRO, lines[j], x + 30, y + (n == 2 ? 32 : 36) + j * 6, C(T_text), TA(AL_C, 56));
+            ++i;
+        }
+    }
+};
+
 void addGallery() {
     // stills
     SHOTS.push_back({"boot", 1.7f, {}, [] { baseStatus(); bootScene(); }});
@@ -695,11 +716,17 @@ void addGallery() {
     SHOTS.push_back({"charge", 2.0f, {}, [] { baseStatus(); ST.charging = true; homeScene(9); static ChargeScene c; c = ChargeScene(); c.volts = 4.02f; push(c, TR_NONE); runForever(); }});
     SHOTS.push_back({"rename", 0.8f, {}, [] { baseStatus(); homeScene(0); static SDScene sd; sd.~SDScene(); new (&sd) SDScene(); sd.fs = &mockFs; sd.open("/firmware"); push(sd, TR_NONE); char b[80] = "palnagotchi-1.2.1.bin"; askText("RENAME", "palnagotchi.bin", b, 76); }});
     SHOTS.push_back({"poweroff", 0.22f, {}, [] { baseStatus(); homeScene(10); static PowerOffScene p; p = PowerOffScene(); static uint16_t snap[W * H]; push(p, TR_NONE); snapshotBelow(snap); p.snap = snap; runForever(); }});
-    // home in each theme
+    // Home and app icons in each theme
     for (int th = 0; th < THEME_COUNT; th++) {
         static char ids[THEME_COUNT][16];
         snprintf(ids[th], sizeof(ids[th]), "theme-%d", th);
         SHOTS.push_back({ids[th], 2.0f, {}, [th] { baseStatus(); setTheme(th); homeScene(0); runForever(); }});
+        SHOTS.push_back({"icons-" + std::to_string(th), 0.1f, {}, [th] {
+            baseStatus(); setTheme(th);
+            static IconSheet icons;
+            push(icons, TR_NONE);
+            runForever();
+        }});
     }
     // films (captured every few frames with --film)
     SHOTS.push_back({"film-home", 6.0f, K(0.6f, {{K_RIGHT, 0}, {K_RIGHT, 0}, {K_RIGHT, 0}, {K_RIGHT, 0}, {K_RIGHT, 0}, {K_RIGHT, 0}, {K_RIGHT, 0}, {K_DOWN, 0}}, 0.62f), [] { baseStatus(); homeScene(0); runForever(); }});

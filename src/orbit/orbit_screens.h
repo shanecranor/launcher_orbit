@@ -21,6 +21,7 @@ uint8_t famOf(const char *label);
 uint16_t famC(uint8_t fam, int shade); // shade 0 base, 1 light, 2 dark
 
 // ── shared art ──────────────────────────────────────────────────────────────
+void drawAppTile(Gfx &g, const char *name, const char *ini, uint8_t fam, int x, int y, PalMode mode);
 void drawSky(Gfx &g, int y0 = 20, int y1 = 112);
 void drawStars(Gfx &g, float t, int maxY = H, float drift = 0, int count = 70);
 void drawStarsIn(Gfx &g, int x, int y, int w, int h); // static, folded into a window

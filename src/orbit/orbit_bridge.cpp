@@ -895,7 +895,7 @@ int orbBootScreen() {
         for (int i = 0; i < n; i++) {
             keys[i][0] = '0' + (i + 1) % 10;
             keys[i][1] = 0;
-            items[i] = {bootApps[i].name, G_CART, RK_ITEM, keys[i]};
+            items[i] = {bootApps[i].name, appGlyph(bootApps[i].name, G_CART), RK_ITEM, keys[i]};
         }
         items[n] = {"Launcher", G_ROCKET, RK_OP, nullptr};
         char sub[24];

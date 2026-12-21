@@ -11,6 +11,7 @@
 namespace {
 struct LibraryApp {
     String path, title, folder;
+    const orb::AppIcon *art;
     bool cached;
 };
 
@@ -24,12 +25,19 @@ public:
         const auto &app = apps[i];
         r.label = app.title.c_str();
         r.sub = app.folder.c_str();
-        r.icon = app.cached ? orb::G_CART : orb::G_SD;
-        r.iconC = orb::C(app.cached ? orb::T_ok : orb::T_sec);
         if (app.cached) {
             strcpy(r.right, "CACHED");
             r.rightC = orb::C(orb::T_ok);
         }
+    }
+
+    bool icon(int i, orb::Gfx &g, int x, int y, bool selected) override {
+        const auto &app = apps[i];
+        int top = y + (list.rowHeight(i) - 16) / 2;
+        if (selected) g.rrect(x - 2, top - 2, 20, 20, orb::C(orb::T_bg), 3);
+        if (app.art) orb::blitApp(g, app.art->small, x, top);
+        else orb::emblem(g, app.title.c_str(), x, top, 3, orb::C(orb::T_sec), orb::C(orb::T_bg3));
+        return true;
     }
 
     void key(uint8_t k, char ch) override {
@@ -45,6 +53,7 @@ public:
                 int i = (list.sel + n) % count();
                 if (tolower((unsigned char)apps[i].title[0]) != initial) continue;
                 list.sel = i;
+                list.selT = 0;
                 list.snap();
                 break;
             }
@@ -83,7 +92,13 @@ public:
                     name.remove(name.length() - 4);
                     String label = "sd-" + generateAppNum(path);
                     const auto *entry = launcherPartitionFindByLabel(table, label.c_str());
-                    apps.push_back({path, name, folder.substring(1), entry && entry->isOtaApp()});
+                    apps.push_back(
+                        {path,
+                         name,
+                         folder.substring(1),
+                         orb::appIcon(name.c_str()),
+                         entry && entry->isOtaApp()}
+                    );
                 }
                 ALIVIATE_TASK;
             }
@@ -112,7 +127,10 @@ void orbOpenLibrary(bool startup) {
     library.hdr.crumb = count;
     library.hk = "\xE2\x8F\x8E|LAUNCH|\x60|HOME";
     strcpy(library.right, "A-Z JUMP");
-    library.setup(&library, 0, 11);
+    // Six rows plus the selected title's folder fill the 112px viewport.
+    library.list.rowH = 17;
+    library.setup(&library, 0, 10);
+    library.list.iconW = 21;
     launcherConsolePrintf("SD library: %s\n", count);
     orbEndTransient();
     orb::push(library);

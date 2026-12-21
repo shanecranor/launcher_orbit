@@ -11,7 +11,7 @@ trap 'rm -rf "${TMP:?}"' EXIT
 mkdir -p "$OUT"
 "$D/build.sh" "$TMP"
 "$TMP/harness" --gallery "$TMP"
-STILLS="home-app home-charge sd sd-actions download wifi-password online-hub catalog firmware webui usb
+STILLS="icons-0 home-app home-charge sd sd-actions download wifi-password online-hub catalog firmware webui usb
         partitions partition-resize settings themes charge error copy rename app"
 python3 "$D/rgb2png.py" 2 "$OUT" $(for s in $STILLS; do echo "$TMP/$s.rgb565"; done)
 for f in home launch install wifi; do

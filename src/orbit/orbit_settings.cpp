@@ -291,14 +291,12 @@ void AppScene::draw(Gfx &g) {
     upper(up, name, 23);
     g.clear(C(T_bg));
     Hdr h;
-    h.icon = G_CART;
+    h.icon = appGlyph(name, G_CART);
     h.title = "APP";
     h.crumb = up;
     header(g, h);
     g.fill(6, 14, 94, FOOT_Y - 15, C(T_bg2));
-    uint16_t pal[3] = {famC(fam, 0), famC(fam, 1), famC(fam, 2)};
-    blit(g, ICO_APP, 10, 18, PM_FULL, pal);
-    text(g, F_BODY, ini, 26, 30, C(T_ink), TA(AL_C));
+    drawAppTile(g, name, ini, fam, 10, 18, PM_FULL);
     if (bootsNext) {
         g.fill(46, 20, 50, 9, C(T_acc));
         text(g, F_MICRO, "\xE2\x96\xB6 BOOTS NEXT", 49, 22, C(T_onAcc));

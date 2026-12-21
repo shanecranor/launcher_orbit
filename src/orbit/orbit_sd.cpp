@@ -140,7 +140,7 @@ void SDScene::row(int i, Row &r) {
         return;
     }
     bool bin = e.flags & SDF_BIN;
-    r.icon = bin ? G_BIN : G_FILE;
+    r.icon = bin ? appGlyph(r.label, G_BIN) : G_FILE;
     r.iconC = bin ? C(T_acc) : C(T_dim);
     r.color = bin ? C(T_text) : C(T_dim);
     char sz[12];

@@ -19,6 +19,7 @@ the Launcher keeps its original UI. Every change to shared files sits behind `OR
 | `orbit_home.cpp` | Sky, stars and planet, the home carousel, charge mode, power off |
 | `orbit_boot.cpp` | Launch pad countdown, app picker, liftoff particles |
 | `orbit_sd.cpp` | SD browser |
+| `orbit_library.cpp` | SD library scan, artwork lookup and launch (device only) |
 | `orbit_job.cpp` | Install and download screen |
 | `orbit_wifi.cpp` | Radar scan, network list, handshake |
 | `orbit_ota.cpp` | Generic list screen, Online hub, downlink screen, firmware page |
@@ -28,7 +29,7 @@ the Launcher keeps its original UI. Every change to shared files sits behind `OR
 | `orbit_assets.*` | Fonts, glyphs, sprites, themes. Generated, don't edit |
 | `orbit_bridge.*` | The device side: panel, input, battery and Wi-Fi status, and the Launcher entry points (`loopOptions`, `displayRedStripe`, `displayError`/`displayMsg`, `progressHandler`, `keyboard`, boot screen, home menu, charge mode, LauncherHub lists) |
 
-Everything except `orbit_bridge.cpp` is plain C++ with no Arduino or IDF calls, so it also
+Everything except `orbit_bridge.cpp` and `orbit_library.cpp` is plain C++ with no Arduino or IDF calls, so it also
 builds on a desktop (`-DORBIT_NATIVE`, see below).
 
 ## How a frame is drawn
@@ -89,6 +90,23 @@ are the same tables the design mockup runs on. Regenerate the C++ with:
 ```
 node support_files/orbit_assets/gen_assets.js
 ```
+
+### App icons
+
+Add artwork in [40_apps.js](../../support_files/orbit_assets/art/40_apps.js). Each
+`app()` supplies the title, an 8×8 glyph for the SD browser and boot picker, a 14×14
+pixel drawing inside the 16×16 library icon, and a 32×32 home and details sprite.
+Use the existing palette tokens. The generator packs the two sprites with the same
+run-length encoding as the rest of Orbit. Regenerate as above, then run
+`clang-format -i src/orbit/orbit_assets.h src/orbit/orbit_assets.cpp` from the repo root.
+
+The library resolves the title once per entry during the scan. The lookup ignores
+case and a final `.bin` but keeps spaces and the full title, so the three Drift
+builds stay distinct. Unrecognised files still use a title-derived emblem in the
+library, initials on home and the standard file or cartridge glyph in small menus.
+
+The desktop gallery includes `icons-0` through `icons-6` to inspect the three sizes
+in every theme. [Nova preview](../../media/orbit/icons-0.png)
 
 ## Screenshots and the desktop harness
 
