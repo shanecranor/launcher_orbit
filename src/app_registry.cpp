@@ -24,7 +24,11 @@ constexpr const char *kNamespace = "l_apps";
 
 String loadAppNameForLabel(const char *label) {
     if (!label || !label[0]) return "";
-    return lnvs::getString(kNamespace, label, 31);
+    String name = lnvs::getString(kNamespace, label, 31);
+#if defined(ORBIT_UI)
+    if (name == "Radio" && !strcmp(label, kLegacyWalkieLabel)) return "Walkie Talkie";
+#endif
+    return name;
 }
 
 String appActionName(const String &name, const String &fallback) {

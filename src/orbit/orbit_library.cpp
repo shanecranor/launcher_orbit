@@ -92,6 +92,8 @@ public:
                     name.remove(name.length() - 4);
                     String label = "sd-" + generateAppNum(path);
                     const auto *entry = launcherPartitionFindByLabel(table, label.c_str());
+                    if (!entry && path.equalsIgnoreCase("/Apps/Tools/Walkie Talkie.bin"))
+                        entry = launcherPartitionFindByLabel(table, kLegacyWalkieLabel);
                     apps.push_back(
                         {path,
                          name,
