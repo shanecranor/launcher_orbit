@@ -18,6 +18,7 @@
 #include "utils.h"
 #if defined(ORBIT_UI)
 #include "orbit/orbit_bridge.h"
+#include "orbit/orbit_library.h"
 #endif
 #include <functional>
 #include <iostream>
@@ -386,7 +387,7 @@ void setup() {
                 return (void)releaseHeapObjectsAndReboot();
             }
         } else if (choice >= 0 && choice < static_cast<int>(bootApps.size())) {
-            launcherBootAppByLabel(bootApps[choice].label.c_str());
+            orbLaunchByLabel(bootApps[choice].label.c_str());
         }
         goto Launcher;
     }

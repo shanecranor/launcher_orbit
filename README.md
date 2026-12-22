@@ -27,8 +27,9 @@ highlight an app with **;** and **.**, then press **Enter**. Orbit opens the lib
 automatically when it finds apps. Use **Back** to return to the home carousel.
 
 * Orbit draws app icons in the library, home carousel, app details, SD browser
-  and boot picker. **CACHED** means the app is available offline. Change the
-  colours under **Settings › UI color**.
+  and boot picker. **CACHED** means the build on the card matches the copy in flash. **UPDATE**
+  means the file changed. Launch it normally to replace the cached copy. Change
+  the colours under **Settings › UI color**.
 * Keep the names shown [in the icon sheet](media/orbit/icons-0.png). Capitalisation
   and folders can vary. Other titles get a generated emblem in the library and
   initials on home. No image files are needed on the SD card.
@@ -36,14 +37,14 @@ automatically when it finds apps. Use **Back** to return to the home carousel.
   Bind to key** launches its app directly from the library or home.
 * Orbit checks a new image, copies it into flash, and boots it. A matching cached
   build starts without copying it again. Replacing the file updates it on the next
-  launch, even when the size stays the same.
+  launch from the library, the home carousel or the boot picker, even when the
+  size stays the same. If the card or file is missing, Home can boot the cached copy.
 * Orbit makes room automatically by reusing the least recently launched cache
   entries. It leaves manual installs, save areas and the original SD files in place.
   A matching manual install can launch directly. If manual installs occupy too much
   space, Orbit reports this and leaves them alone.
-* A cached app can still boot from home or a boot-screen number with the card
-  removed. Deleting its SD file removes it from the library. The cached copy can
-  remain until Orbit needs the room.
+* Removing an SD file takes it out of the library. Its cached copy can remain
+  until Orbit needs the room.
 * The library lists up to 128 images across 32 directories. Hidden names are skipped.
   For files elsewhere use **SD Card › Launch**. **Install** retains the manual workflow.
 

@@ -24,24 +24,26 @@ constexpr size_t labelLength = 11;
 
 String recentApps() { return lnvs::getString("l_sd", "recent", 16 * labelLength); }
 
-void remember(const LauncherPartitionTable &table, const String &recent, const char *label) {
+void remember(
+    const LauncherPartitionTable &table, const String &recent, const char *label, const char *path = nullptr
+) {
+    lnvs::Handle cache("l_sd", true);
+    if (!cache) return;
     String order;
     for (size_t i = 0; i + labelLength <= recent.length(); i += labelLength) {
         String old = recent.substring(i, i + labelLength);
-        if (old != label && launcherPartitionFindByLabel(table, old.c_str())) order += old;
+        if (old == label) continue;
+        if (launcherPartitionFindByLabel(table, old.c_str())) order += old;
+        else lnvs::eraseKey(cache.raw(), old.c_str());
     }
     order += label;
-    if (order != recent && !lnvs::setString("l_sd", "recent", order.c_str()))
-        launcherConsolePrintln("SD library: could not save cache order");
+    if ((path && !lnvs::setString(cache.raw(), label, path)) ||
+        (order != recent && !lnvs::setString(cache.raw(), "recent", order.c_str())) || !cache.commit())
+        launcherConsolePrintln("SD library: could not save cache metadata");
 }
 
 bool matches(const LauncherPartitionEntry &entry, const SdAppImage &image) {
-    if (!entry.isOtaApp() || entry.size < image.size) return false;
-    uint8_t digest[sizeof(image.digest)];
-    if (esp_flash_read(nullptr, digest, entry.offset + image.size - sizeof(digest), sizeof(digest)) !=
-            ESP_OK ||
-        memcmp(image.digest, digest, sizeof(digest)))
-        return false;
+    if (!orbSameBuild(entry, image)) return false;
     // Verify only the candidate. A damaged cached copy can be rebuilt from SD.
     esp_image_metadata_t metadata;
     const esp_partition_pos_t pos = {.offset = entry.offset, .size = entry.size};
@@ -107,6 +109,24 @@ bool verifySource(File &file, const SdAppImage &image) {
 }
 } // namespace
 
+// A library scan reads just the embedded image digest. Verify the full flash image only when launching.
+bool orbSameBuild(const LauncherPartitionEntry &entry, const SdAppImage &image) {
+    if (!entry.isOtaApp() || entry.size < image.size) return false;
+    uint8_t digest[sizeof(image.digest)];
+    return esp_flash_read(nullptr, digest, entry.offset + image.size - sizeof(digest), sizeof(digest)) ==
+               ESP_OK &&
+           !memcmp(image.digest, digest, sizeof(digest));
+}
+
+void orbLaunchByLabel(const char *label) {
+    // Home and the boot picker follow the SD file. Keep a direct boot for offline and manual installs.
+    if (sdcardMounted && !strncmp(label, "sd-", 3) && recentApps().indexOf(label) >= 0) {
+        String path = lnvs::getString("l_sd", label);
+        if (!path.isEmpty() && SDM.exists(path)) return orbLaunchSdApp(path);
+    }
+    launcherBootAppByLabel(label);
+}
+
 void orbRecordLaunch(const LauncherPartitionTable &table, const char *label) {
     if (strncmp(label, "sd-", 3) || strlen(label) != labelLength) return;
     String recent = recentApps();
@@ -156,7 +176,7 @@ void orbLaunchSdApp(const String &path) {
         return displayError(error.isEmpty() ? "App failed to load" : error);
     }
     launcherSaveInstalledAppMetadata(table, target, path, name, {});
-    remember(table, recent, target.label);
+    remember(table, recent, target.label, path.c_str());
     saveIntoNVS();
     releaseHeapObjectsAndReboot();
 }

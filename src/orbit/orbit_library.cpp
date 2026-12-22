@@ -12,7 +12,7 @@ namespace {
 struct LibraryApp {
     String path, title, folder;
     const orb::AppIcon *art;
-    bool cached;
+    const char *status;
 };
 
 class Library : public orb::ListScene, public orb::ListSrc {
@@ -25,8 +25,8 @@ public:
         const auto &app = apps[i];
         r.label = app.title.c_str();
         r.sub = app.folder.c_str();
-        if (app.cached) {
-            strcpy(r.right, "CACHED");
+        if (app.status) {
+            strcpy(r.right, app.status);
             r.rightC = orb::C(orb::T_ok);
         }
     }
@@ -92,15 +92,15 @@ public:
                     name.remove(name.length() - 4);
                     String label = "sd-" + generateAppNum(path);
                     const auto *entry = launcherPartitionFindByLabel(table, label.c_str());
-                    if (!entry && path.equalsIgnoreCase("/Apps/Tools/Walkie Talkie.bin"))
-                        entry = launcherPartitionFindByLabel(table, kLegacyWalkieLabel);
-                    apps.push_back(
-                        {path,
-                         name,
-                         folder.substring(1),
-                         orb::appIcon(name.c_str()),
-                         entry && entry->isOtaApp()}
-                    );
+                    const char *status = nullptr;
+                    if (entry && entry->isOtaApp()) {
+                        File file = SDM.open(path);
+                        SdAppImage image;
+                        String error;
+                        if (file && readSdAppImage(file, image, error))
+                            status = orbSameBuild(*entry, image) ? "CACHED" : "UPDATE";
+                    }
+                    apps.push_back({path, name, folder.substring(1), orb::appIcon(name.c_str()), status});
                 }
                 ALIVIATE_TASK;
             }
@@ -133,6 +133,9 @@ void orbOpenLibrary(bool startup) {
     library.list.rowH = 17;
     library.setup(&library, 0, 10);
     library.list.iconW = 21;
+    // Report the actual menu order to serial clients before signaling that the library is ready.
+    for (const auto &app : library.apps)
+        launcherConsolePrintf("SD item: sd-%s %s\n", generateAppNum(app.path).c_str(), app.path.c_str());
     launcherConsolePrintf("SD library: %s\n", count);
     orbEndTransient();
     orb::push(library);

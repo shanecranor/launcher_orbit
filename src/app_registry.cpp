@@ -24,11 +24,7 @@ constexpr const char *kNamespace = "l_apps";
 
 String loadAppNameForLabel(const char *label) {
     if (!label || !label[0]) return "";
-    String name = lnvs::getString(kNamespace, label, 31);
-#if defined(ORBIT_UI)
-    if (name == "Radio" && !strcmp(label, kLegacyWalkieLabel)) return "Walkie Talkie";
-#endif
-    return name;
+    return lnvs::getString(kNamespace, label, 31);
 }
 
 String appActionName(const String &name, const String &fallback) {
@@ -591,21 +587,25 @@ void launcherShowAppActions(const char *label) {
 
     String appLabel = String(label);
     String appName = appActionName(loadAppNameForLabel(label), appLabel);
+#if defined(ORBIT_UI)
+    // The offline menu must not block on another mount attempt for backup information.
+    String appNum = sdcardMounted ? loadAppNumForLabel(label) : String();
+    auto launch = [appLabel]() { orbLaunchByLabel(appLabel.c_str()); };
+#else
     String appNum = loadAppNumForLabel(label);
-
+    auto launch = [appLabel]() { launcherBootAppByLabel(appLabel.c_str()); };
+#endif
     std::vector<Option> appOptions = {
-        {String("Launch ") + appName, [appLabel]() { launcherBootAppByLabel(appLabel.c_str()); }  },
-        {"Rename App",                [appLabel]() { launcherRenameAppByLabel(appLabel.c_str()); }},
+        {String("Launch ") + appName, launch},
+        {"Rename App", [appLabel]() { launcherRenameAppByLabel(appLabel.c_str()); }},
     };
 
-    if (!appNum.isEmpty()) {
-        BackupInstallInfo backup = loadInstalledFromConfig(appNum);
-        if (!backup.partitions.empty()) {
-            appOptions.push_back({"Backup Data", [appNum]() { showAppBackupMenu(appNum); }});
-            if (hasRestorableBackup(backup)) {
-                appOptions.push_back({"Restore Last Data", [appNum]() { restoreLastDataForApp(appNum); }});
-            }
-        }
+    BackupInstallInfo info = appNum.isEmpty() ? BackupInstallInfo() : loadInstalledFromConfig(appNum);
+    bool canRestore = hasRestorableBackup(info);
+    if (!info.partitions.empty()) {
+        appOptions.push_back({"Backup Data", [appNum]() { showAppBackupMenu(appNum); }});
+        if (canRestore)
+            appOptions.push_back({"Restore Last Data", [appNum]() { restoreLastDataForApp(appNum); }});
     }
 
     appOptions.push_back({String("Delete ") + appName, [appLabel]() {
@@ -650,9 +650,8 @@ void launcherShowAppActions(const char *label) {
         sc.vals[n] = vals[n].c_str();
         n++;
     }
-    BackupInstallInfo info = appNum.isEmpty() ? BackupInstallInfo() : loadInstalledFromConfig(appNum);
     sc.keys[n] = "BACKUP";
-    vals[n] = hasRestorableBackup(info) ? String("SAVED") : String("NONE YET");
+    vals[n] = canRestore ? String("SAVED") : String("NONE YET");
     sc.vals[n] = vals[n].c_str();
     n++;
     sc.keys[n] = "SOURCE";
