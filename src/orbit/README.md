@@ -101,9 +101,9 @@ run-length encoding as the rest of Orbit. Regenerate as above, then run
 `clang-format -i src/orbit/orbit_assets.h src/orbit/orbit_assets.cpp` from the repo root.
 
 The library resolves the title once per entry during the scan. The lookup ignores
-case and a final `.bin` but keeps spaces and the full title, so the three Drift
-builds stay distinct. Unrecognised files still use a title-derived emblem in the
-library, initials on home and the standard file or cartridge glyph in small menus.
+case and a final `.bin` but keeps spaces and the full title.
+Unrecognised files still use a title-derived emblem in the library,
+initials on home and the standard file or cartridge glyph in small menus.
 
 The desktop gallery includes `icons-0` through `icons-6` to inspect the three sizes
 in every theme. [Nova preview](../../media/orbit/icons-0.png)

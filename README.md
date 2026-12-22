@@ -33,7 +33,7 @@ automatically when it finds apps. Use **Back** to return to the home carousel.
 * Keep the names shown [in the icon sheet](media/orbit/icons-0.png). Capitalisation
   and folders can vary. Other titles get a generated emblem in the library and
   initials on home. No image files are needed on the SD card.
-* Type a letter to jump to the next matching title. A key assigned with **SD Card ›
+* Type a letter or digit to jump to the next matching title. A key assigned with **SD Card ›
   Bind to key** launches its app directly from the library or home.
 * Orbit checks a new image, copies it into flash, and boots it. A matching cached
   build starts without copying it again. Replacing the file updates it on the next
