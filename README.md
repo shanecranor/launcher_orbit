@@ -212,7 +212,7 @@ are app-only binaries. The script creates its own FAT32 image and never opens a 
 python3 -m pip install 'pyfatfs==1.1.0' 'setuptools<81'
 python3 tools/test_sd_library.py --sim /path/to/esp32sim --rom /path/to/esp32s3_rev0_rom.elf \
   --launcher Launcher-m5stack-cardputer.bin --alchemy SD/Apps/Games/Alchemy.bin \
-  --chess SD/Apps/Games/Chess.bin --blop SD/Apps/Audio/Blop.bin --radio SD/Apps/Tools/Radio.bin
+  --chess SD/Apps/Games/Chess.bin --blop SD/Apps/Audio/Blop.bin --radio "SD/Apps/Tools/Walkie Talkie.bin"
 ```
 
 ### Release notes

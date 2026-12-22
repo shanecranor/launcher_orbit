@@ -94,7 +94,7 @@ enum GlyphId : uint8_t {
     G_APP_GUITAR_AUDIO_TOOLS,
     G_APP_MUSIC,
     G_APP_PUZZLES,
-    G_APP_RADIO,
+    G_APP_WALKIE_TALKIE,
     G_APP_RECORDER,
     G_COUNT
 };
