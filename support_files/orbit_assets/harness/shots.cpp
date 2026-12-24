@@ -637,7 +637,7 @@ struct IconSheet : Scene {
             blitApp(g, a.small, x + 32, y + (n == 3 ? 0 : 2));
             glyph(g, appGlyph(a.title, G_BIN), x + 49, y + 6, C(T_sec), C(T_acc));
             for (int j = 0; j < n; ++j)
-                text(g, F_MICRO, lines[j], x + 43, y + (n == 3 ? 15 : n == 2 ? 19 : 22) + j * 6, C(T_text), TA(AL_C, 31));
+                text(g, F_MICRO, lines[j], x + (!strcmp(label, "Recorder") ? 42 : 43), y + (n == 3 ? 16 : n == 2 ? 19 : 22) + j * 6, C(T_text), TA(AL_C, 31));
             ++i;
         }
     }
