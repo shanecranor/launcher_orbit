@@ -2,7 +2,7 @@
 // Draw the 8px glyph, 16px library sprite and 32px tile at their native sizes.
 const APP_ICONS = [];
 function app(title, glyph, pixels, tile) {
-  const id = title.toLowerCase().replace(/ /g, '_');
+  const id = title.toLowerCase().replace(/[ -]/g, '_');
   if (glyph.length !== 8 || glyph.some(row => !/^[.#+]{8}$/.test(row)) ||
       pixels.length !== 14 || pixels.some(row => !/^[.k01234wbaALsSegGYrRqoOp]{14}$/.test(row)))
     throw new Error('Bad app art for ' + title);
@@ -185,6 +185,34 @@ app('Drift Party', [
     .disc(10,18,1.6,'s').set(9,17,'e').set(7,15,'s');
 })());
 
+app('Game Boy', [
+  '.######.', '.#++++#.', '.#+..+#.', '.#++++#.',
+  '.######.', '.##..+#.', '.#...+#.', '.#####..',
+], [
+  '..wwwwwwwwww..',
+  '.w33333333332.',
+  '.w1kkkkkkkk12.',
+  '.w1gYYYYYYg12.',
+  '.w1gYggYYgg12.',
+  '.w1gYgggggg12.',
+  '.w1gGGGGGGg12.',
+  '.w1kkkkkkkk12.',
+  '.w33k33333332.',
+  '.w3kkk333aa32.',
+  '.w33k33aaAA32.',
+  '.w33333AA3322.',
+  '.w3331121132..',
+  '..222222222...',
+], new SB(32,32)
+  .poly([[6,2],[26,2],[26,25],[21,30],[5,30],[5,3]],'3').bevel('3','w','2')
+  .fill(7,5,18,12,'1').bevel('1','0','2')
+  .fill(10,6,12,9,'g').bevel('g','Y','G')
+  .line(11,10,14,7,'Y').line(12,11,16,7,'Y')
+  .fill(8,9,1,1,'a').fill(10,19,3,7,'k').fill(8,21,7,3,'k')
+  .fill(11,20,1,2,'2').fill(9,22,2,1,'2')
+  .disc(22,21,2.2,'a').disc(18,23,2.2,'a').bevel('a','L','A')
+  .line(12,28,14,27,'1').line(16,28,18,27,'1'));
+
 app('Guitar Audio Tools', [
   '......##', '.....###', '..#.+...', '.##+.#..',
   '##+###..', '#..##...', '####....', '.##.....',
@@ -264,6 +292,34 @@ app('Neon Snake', [
   .fill(11,16,2,4,'O').fill(19,16,2,4,'O').fill(24,22,4,2,'O')
   .disc(7,26,4,'a').bevel('a','L','A').fill(5,24,2,2,'w').line(8,22,10,21,'p'));
 
+app('PICO-8', [
+  '########', '#+..+#.#', '#.++...#', '#.+....#',
+  '#.++...#', '#+..+#.#', '########', '..####..',
+], [
+  '.eeeeeeeeeeee.',
+  'esSSSSSSSSSSsS',
+  'esSkkggggkkSsS',
+  'esSkgkkkkgkSsS',
+  'esSkgkkkkgkSsS',
+  'esSkkggggkkSsS',
+  'esSkgkkkkgkSsS',
+  'esSkgkkkkgkSsS',
+  'esSkkggggkkSsS',
+  'esSSSSSSSSSSsS',
+  '.YggLLaaesseS.',
+  '..1111111111..',
+  '..1gkgkgkgk1..',
+  '..0000000000..',
+], new SB(32,32)
+  .fill(6,22,20,8,'1').bevel('1','3','0')
+  .fill(9,26,14,3,'g').map((x,y,c) => c==='g' && x%3===2 ? 'k' : null)
+  .fill(3,3,26,22,'s').bevel('s','e','S')
+  .fill(5,5,22,16,'k')
+  .fill(5,22,6,2,'g').fill(11,22,5,2,'a').fill(16,22,6,2,'o').fill(22,22,5,2,'e')
+  .fill(12,7,8,12,'g').fill(14,9,4,3,'k').fill(14,14,4,3,'k')
+  .fill(12,7,1,1,'k').fill(19,7,1,1,'k').fill(12,18,1,1,'k').fill(19,18,1,1,'k')
+  .fill(7,12,3,2,'a').fill(8,11,1,4,'a').fill(22,12,3,2,'e').fill(23,11,1,4,'e'));
+
 app('Recorder', [
   '...++...', '..++++..', '..++++..', '#.++++.#',
   '#..++..#', '.######.', '...##...', '..####..',
@@ -287,6 +343,37 @@ app('Recorder', [
   .line(12,8,12,15,'L').fill(14,7,6,1,'A').fill(14,10,6,1,'A').fill(14,13,6,1,'A')
   .ring(16,15,8,10,'s',0.25,0.75).fill(6,11,2,5,'e').fill(24,11,2,5,'s')
   .fill(14,24,4,5,'s').fill(14,24,1,5,'e').fill(9,28,14,3,'s').bevel('s','e','S'));
+
+app('Retro Arcade', [
+  '.######.', '.#++++#.', '.#....#.', '.#.+..#.',
+  '.####.#.', '##+.++.#', '#.####.#', '########',
+], [
+  '..LLLLLLLLLL..',
+  '.LaaaaaaaaaaA.',
+  '.aYYYYYYYYYYA.',
+  '.AkkkkkkkkkkA.',
+  '..1SSSSSSSS1..',
+  '..1SLSSSSYS1..',
+  '..1SSSSgSSS1..',
+  '..1SeSSSSSS1..',
+  '..1kkkkkkkk1..',
+  '.3kaak22L2g23.',
+  '32kkkkkkkkkk22',
+  'AAaaaaaaaaaaAA',
+  '.AaakkkkkkaaA.',
+  '.AAkkkkkkkkAA.',
+], new SB(32,32)
+  .fill(4,2,24,28,'a').bevel('a','L','A')
+  .fill(6,3,20,4,'g').bevel('g','Y','G')
+  .fill(10,4,12,1,'w').fill(5,8,22,14,'k')
+  .fill(7,9,18,11,'S').bevel('S','s','0')
+  .line(9,13,11,11,'e').line(10,14,13,11,'s')
+  .paste(['..g..','.gYg.','gYYYg','..g..'],16,13)
+  .fill(9,17,5,1,'L').fill(22,11,1,1,'w')
+  .poly([[5,21],[27,21],[30,26],[2,26]],'3')
+  .fill(2,26,28,2,'1').fill(6,28,20,2,'A')
+  .fill(10,20,2,5,'k').disc(11,20,2.5,'a').bevel('a','L','A')
+  .fill(18,23,3,2,'g').fill(23,22,3,2,'a').fill(12,28,8,2,'k'));
 
 app('Sunset Rush', [
   '..++++..', '.++++++.', '..++++..', '...##...',

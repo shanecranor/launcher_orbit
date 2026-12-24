@@ -48,6 +48,27 @@ automatically when it finds apps. Use **Back** to return to the home carousel.
 * The library lists up to 128 images across 32 directories. Hidden names are skipped.
   For files elsewhere use **SD Card › Launch**. **Install** retains the manual workflow.
 
+### Cartridge picker
+
+Select **Retro Arcade** or **PICO-8**, choose a game and press **Enter**. Place
+uncompressed ROMs in `/ROMs/Arcade` and PICO-8 cartridges in `/ROMs/PICO-8`.
+Folders work. Back moves up, then returns to the library. Type an initial to
+cycle through matches. Orbit remembers the last selection for each emulator.
+Use up to 256 entries per folder and paths of at most 240 bytes.
+
+The two Orbit ports opt in through a custom ESP-IDF app descriptor.
+Orbit passes the path through the `l_cart` NVS namespace and borrows space
+from the existing SD app cache for one disposable `orbit-rom` data partition
+(subtype `0x41`). Arcade requests the size of its ROM. PICO-8 maps up to
+64 KiB of decoded code. Ordinary apps can reclaim this space. Arcade compares
+4 KiB sectors before writing. Game saves stay on the card.
+
+Use the Orbit builds for this feature. Renaming a stock emulator only changes
+its icon. Gameboy Enhanced uses its own SD browser and must be obtained
+separately from its publisher.
+
+### Firmware files
+
 Use app-only images with the standard ESP app descriptor and appended SHA-256.
 A merged single-app download can also work. Orbit extracts the app and ignores its
 bootloader and flash layout. Use **Install** for images with extra filesystem payloads.

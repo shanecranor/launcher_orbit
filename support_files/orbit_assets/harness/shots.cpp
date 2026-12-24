@@ -627,19 +627,17 @@ struct IconSheet : Scene {
     void draw(Gfx &g) override {
         g.clear(C(T_bg));
         int i = 0;
-        const int count = sizeof(APP_ICONS) / sizeof(APP_ICONS[0]);
         for (const auto &a : APP_ICONS) {
-            int cols = std::min(5, count - i / 5 * 5);
-            int x = i % 5 * 48 + (5 - cols) * 24, y = i / 5 * 45;
-            g.panel(x + 1, y + 1, 46, 43, C(T_bg2), C(T_line), 3);
-            char lines[2][64];
+            int x = i % 4 * 60, y = i / 4 * 34;
+            g.panel(x, y, 59, 33, C(T_bg2), C(T_line), 3);
+            char lines[3][64];
             const char *label = !strcmp(a.title, "CoralFlower") ? "Coral Flower" : a.title;
-            int n = wrapText(F_MICRO, label, 43, lines, 2);
-            drawAppTile(g, a.title, "", 0, x, y + 1, PM_FULL);
-            blitApp(g, a.small, x + 32, y + 4);
-            glyph(g, appGlyph(a.title, G_BIN), x + 36, y + 22, C(T_sec), C(T_acc));
+            int n = wrapText(F_MICRO, label, 31, lines, 3);
+            drawAppTile(g, a.title, "", 0, x, y, PM_FULL);
+            blitApp(g, a.small, x + 32, y + (n == 3 ? 0 : 2));
+            glyph(g, appGlyph(a.title, G_BIN), x + 49, y + 6, C(T_sec), C(T_acc));
             for (int j = 0; j < n; ++j)
-                text(g, F_MICRO, lines[j], x + 24, y + (n == 2 ? 32 : 36) + j * 6, C(T_text), TA(AL_C, 45));
+                text(g, F_MICRO, lines[j], x + 43, y + (n == 3 ? 15 : n == 2 ? 19 : 22) + j * 6, C(T_text), TA(AL_C, 31));
             ++i;
         }
     }

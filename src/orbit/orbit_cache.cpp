@@ -21,6 +21,15 @@ namespace {
 // "sd-" plus the existing eight-character SD path ID. Even a manually installed
 // app with a similar name is ineligible for eviction unless we recorded it.
 constexpr size_t labelLength = 11;
+constexpr char cartLabel[] = "orbit-rom";
+constexpr uint8_t cartSubtype = 0x41;
+
+// Only this private data subtype and label belong to the disposable cache.
+// A manual data partition with the same name is never eligible.
+const LauncherPartitionEntry *cartCache(const LauncherPartitionTable &table) {
+    auto *p = launcherPartitionFindByLabel(table, cartLabel);
+    return p && p->isData() && p->subtype == cartSubtype ? p : nullptr;
+}
 
 String recentApps() { return lnvs::getString("l_sd", "recent", 16 * labelLength); }
 
@@ -53,22 +62,34 @@ bool matches(const LauncherPartitionEntry &entry, const SdAppImage &image) {
 // Plan in RAM. Only cache apps may be removed, and nothing else moves. The
 // bootloader requires consecutive OTA subtypes even when there are holes in flash.
 bool planCache(
-    LauncherPartitionTable &table, const String &recent, const String &label, uint32_t size,
+    LauncherPartitionTable &table, const String &recent, const String &label, uint32_t size, uint32_t scratch,
     LauncherPartitionEntry &target
 ) {
-    const auto *prior = launcherPartitionFindByLabel(table, label.c_str());
+    // For a verified hit, first try to fit just the game around the running image.
+    const bool keep = target.isOtaApp();
+    const auto *prior = keep ? nullptr : launcherPartitionFindByLabel(table, label.c_str());
     if (prior) {
         if (recent.indexOf(label) < 0 || !launcherPartitionIsReplaceableApp(*prior)) return false;
         launcherPartitionRemoveEntryByOffset(table, prior->offset);
     }
     std::vector<LauncherPartitionEntry> removed;
+    LauncherPartitionEntry cart;
     size_t i = 0;
     for (;;) {
         launcherPartitionNormalizeOtaSubtypes(table);
-        if (launcherPartitionCreateOtaApp(table, size, label.c_str(), &target)) break;
+        if (keep || launcherPartitionCreateOtaApp(table, size, label.c_str(), &target)) {
+            if (!scratch || launcherPartitionCreateData(table, cartSubtype, cartLabel, scratch, &cart)) break;
+            if (!keep) launcherPartitionRemoveEntryByOffset(table, target.offset);
+        }
+        // Make room from the previous game before sacrificing any more apps.
+        if (auto *old = cartCache(table)) {
+            launcherPartitionRemoveEntryByOffset(table, old->offset);
+            continue;
+        }
         if (i + labelLength > recent.length()) return false;
         String oldest = recent.substring(i, i + labelLength);
         i += labelLength;
+        if (keep && oldest == target.label) continue;
         const auto *entry = launcherPartitionFindByLabel(table, oldest.c_str());
         if (!entry || !launcherPartitionIsReplaceableApp(*entry)) continue;
         removed.push_back(*entry);
@@ -78,6 +99,7 @@ bool planCache(
     // Keep those apps in place, newest first if we reached the 16-app OTA limit.
     for (auto it = removed.rbegin(); it != removed.rend(); ++it) {
         if (it->offset < target.offset + target.size && target.offset < it->offset + it->size) continue;
+        if (scratch && it->offset < cart.offset + cart.size && cart.offset < it->offset + it->size) continue;
         int subtype = launcherPartitionNextOtaSubtype(table);
         if (subtype < 0) break;
         it->subtype = subtype;
@@ -139,18 +161,36 @@ void orbLaunchSdApp(const String &path) {
     String error;
     SdAppImage image;
     if (!readSdAppImage(file, image, error)) return displayError(error);
+    OrbitCartridge cart;
+    if (!orbChooseCartridge(file, image, cart)) return;
+    uint32_t scratch = launcherAlignUp(cart.size, LAUNCHER_APP_PARTITION_ALIGNMENT);
     LauncherPartitionTable table;
     if (!launcherPartitionReadCurrent(table, &error)) return displayError(error);
 
+    if (scratch) {
+        auto *old = cartCache(table);
+        if (!old && launcherPartitionFindByLabel(table, cartLabel))
+            return displayError("Game cache name in use");
+        if (old && old->size < scratch) launcherPartitionRemoveEntryByOffset(table, old->offset);
+    }
     // Compare the build, not just the name or length. A matching manual
     // install can boot directly and retains its manual ownership.
     String name = launcherInstallAppDisplayName(path);
     for (const auto &entry : table.entries) {
         if (!matches(entry, image)) continue;
-        launcherConsolePrintf("SD library: hit %s (%s)\n", path.c_str(), entry.label);
+        String hit = entry.label;
+        if (scratch && !cartCache(table)) {
+            LauncherPartitionTable plan = table;
+            LauncherPartitionEntry cached = entry;
+            // If the game needs a larger contiguous block, try again below with a movable app.
+            if (!planCache(plan, recentApps(), hit, image.size, scratch, cached)) break;
+            if (!cart.remember()) return;
+            if (!launcherPartitionWriteGeneratedTable(plan, &error)) return displayError(error);
+        } else if (!cart.remember()) return;
+        launcherConsolePrintf("SD library: hit %s (%s)\n", path.c_str(), hit.c_str());
         file.close();
         orbArcBegin("STARTING", name);
-        launcherBootAppByLabel(entry.label);
+        launcherBootAppByLabel(hit.c_str());
         orbEndTransient();
         return;
     }
@@ -158,14 +198,23 @@ void orbLaunchSdApp(const String &path) {
     String label = "sd-" + generateAppNum(path);
     String recent = recentApps();
     LauncherPartitionEntry target;
-    if (!planCache(table, recent, label, image.size, target))
-        return displayError("Not enough space for this app");
+    if (scratch) {
+        if (auto *old = cartCache(table)) launcherPartitionRemoveEntryByOffset(table, old->offset);
+    }
+    if (!planCache(table, recent, label, image.size, scratch, target))
+        return displayError(
+            scratch ? "Game too large. Choose a smaller file" : "Not enough space for this app"
+        );
     orbArcBegin("CHECKING", name);
     if (!verifySource(file, image)) {
         orbEndTransient();
         return displayError("Damaged app. Copy it to SD again");
     }
 
+    if (!cart.remember()) {
+        orbEndTransient();
+        return;
+    }
     launcherConsolePrintf("SD library: load %s (%s) at 0x%x\n", path.c_str(), target.label, target.offset);
     orbArcBegin("LOADING", name);
     bool flashed = flashSdApp(file, image, target);
