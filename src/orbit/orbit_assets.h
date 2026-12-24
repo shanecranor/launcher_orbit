@@ -94,6 +94,7 @@ enum GlyphId : uint8_t {
     G_APP_GUITAR_AUDIO_TOOLS,
     G_APP_MUSIC,
     G_APP_NEON_SNAKE,
+    G_APP_PIANO_TILES,
     G_APP_PICO_8,
     G_APP_RECORDER,
     G_APP_RETRO_ARCADE,
@@ -102,16 +103,16 @@ enum GlyphId : uint8_t {
     G_APP_WORDLE,
     G_COUNT
 };
-extern const uint8_t glyph_w[69];
-extern const uint8_t glyph_h[69];
-extern const uint16_t glyph_off[69];
-extern const uint8_t glyph_bits[664];
+extern const uint8_t glyph_w[70];
+extern const uint8_t glyph_h[70];
+extern const uint16_t glyph_off[70];
+extern const uint8_t glyph_bits[680];
 struct AppIcon {
     const char *title;
     SpriteDef small, large;
     uint8_t glyph;
 };
-extern const AppIcon APP_ICONS[16];
+extern const AppIcon APP_ICONS[17];
 enum Tok : uint8_t {
     T_bg,
     T_bg2,

@@ -628,6 +628,8 @@ struct IconSheet : Scene {
         g.clear(C(T_bg));
         int i = 0;
         for (const auto &a : APP_ICONS) {
+            // The 4x4 gallery shows the bundled apps. The optional player retains its icon on device.
+            if (!strcmp(a.title, "Game Boy")) continue;
             int x = i % 4 * 60, y = i / 4 * 34;
             g.panel(x, y, 59, 33, C(T_bg2), C(T_line), 3);
             char lines[3][64];
